@@ -2,7 +2,7 @@
 #include "core.h"
 namespace skell::os {
 // Bounded shell, independent of hardware. Commands are a fixed allowlist.
-struct ShellInfo {U free_frames; U runnable; bool verified; U usable_pages=0; bool map_valid=false; U candidate_pages=0; bool pool_ok=false; bool paging=false,interrupt=false,context=false;};
+struct ShellInfo {U free_frames; U runnable; bool verified; U usable_pages=0; bool map_valid=false; U candidate_pages=0; bool pool_ok=false; bool paging=false,interrupt=false,context=false; bool user_ok=false;};
 struct Shell {
     char line[64]{};U size=0;bool overflow=false,after_cr=false;
     static bool equal(const char* a,const char* b)noexcept{while(*a&&*a==*b){++a;++b;}return *a==*b;}
@@ -11,13 +11,14 @@ struct Shell {
     template<class Sink> static void prompt(Sink& o){text(o,"skellos> ");}
     template<class Sink> static void banner(Sink& o,const ShellInfo& i){
         o.clear();text(o,"\n                         S I G N A L   D E T E C T E D\n\n");
-        text(o,"                        [ S K E L L Y ]  /  SKELLOS R5\n");
+        text(o,"                        [ S K E L L Y ]  /  SKELLOS R6\n");
         text(o,"                        ------------------------------\n\n");
         text(o,i.verified?"  [OK]   Multiboot handoff, frame and scheduler self-test\n":"  [FAIL] Boot qualification failed\n");
         if(i.map_valid){text(o,"  [OK]   Boot memory map: ");number(o,i.usable_pages);text(o," usable 4KiB pages below 4GiB\n");}
         else text(o,"  [WARN] Boot memory map unavailable or invalid\n");
         if(i.pool_ok){text(o,"  [OK]   Physical candidate inventory: ");number(o,i.candidate_pages);text(o," slots / ownership tested\n");}
         if(i.paging&&i.interrupt&&i.context)text(o,"  [OK]   Paging / software interrupt / cooperative context\n");
+        if(i.user_ok)text(o,"  [OK]   Ring 3 application / supervisor read denied\n");
         text(o,"  [INFO] Research shell / VGA + COM1 / demo scheduler\n\n");
         text(o,"  NEM VA RU  //  AWAKENING SHELL\n  Type help for commands.\n\n");
     }
@@ -25,11 +26,12 @@ struct Shell {
         if(overflow){text(o,"ERR input too long\n");return true;}
         U first=0;while(first<size&&line[first]==' ')++first;while(size>first&&line[size-1]==' ')--size;line[size]=0;const char* c=line+first;
         if(!*c)return true;
-        if(equal(c,"help"))text(o,"help status mem tasks devices clear signal halt reboot vm\n");
-        else if(equal(c,"status"))text(o,i.verified?"SKELLOS R5 / boot self-test PASS / research mode\n":"SKELLOS R5 / boot self-test FAIL\n");
+        if(equal(c,"help"))text(o,"help status mem tasks devices clear signal halt reboot vm apps\n");
+        else if(equal(c,"status"))text(o,i.verified?"SKELLOS R6 / boot self-test PASS / research mode\n":"SKELLOS R6 / boot self-test FAIL\n");
         else if(equal(c,"mem")){if(i.map_valid){text(o,"boot map usable pages: ");number(o,i.usable_pages);text(o," (not allocatable yet)\n");}else text(o,"boot map unavailable\n");if(i.pool_ok){text(o,"physical candidate slots: ");number(o,i.candidate_pages);text(o," (no physical access)\n");}text(o,"frame-pool free slots: ");number(o,i.free_frames);text(o," (test pool, not physical RAM)\n");}
         else if(equal(c,"tasks")){text(o,"runnable demo slots: ");number(o,i.runnable);text(o," (no CPU context switching)\n");}
         else if(equal(c,"vm"))text(o,i.paging&&i.interrupt&&i.context?"paging alias verified; 64 interrupts; 64 cooperative context switches\n":"CPU foundation not qualified\n");
+        else if(equal(c,"apps"))text(o,i.user_ok?"native user app returned 42; supervisor access rejected\n":"user app not qualified\n");
         else if(equal(c,"devices"))text(o,"console: VGA text, COM1, polled PS/2 (no device enumeration)\n");
         else if(equal(c,"clear"))o.clear();
         else if(equal(c,"signal"))banner(o,i);
