@@ -29,6 +29,17 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: skellyruno/skellLang
+          ref: 2c037a0c3d9ea27699b00a15dff5803a94b71042
+          path: lang
+          persist-credentials: false
+      - name: Rebuild application from pinned SkellLang source
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror lang/native/cli/app_main.cpp -o /tmp/skell-app
+          /tmp/skell-app apps/signal.flow 7 3 > /tmp/generated_app.h
+          cmp src/generated_app.h /tmp/generated_app.h
       - run: bash build-kernel.sh
       - name: Install emulator for independent boot test
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86
@@ -37,7 +48,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: skellos-r2-kernel-evidence
+          name: skellos-r7-kernel-evidence
           path: |
             build/skellos.elf
             build/boot.log

@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory() as tmp:
     def send(s):
         p.stdin.write(s); p.stdin.flush()
     try:
-        expect(b'Boot memory map:');expect(b'Physical candidate inventory: 256 slots / ownership tested');expect(b'Paging / software interrupt / cooperative context');expect(b'Ring 3 application / supervisor read denied');expect(b'SKELLOS R6 BOOT PASS');expect(b'skellos> ')
+        expect(b'Boot memory map:');expect(b'Physical candidate inventory: 256 slots / ownership tested');expect(b'Paging / software interrupt / cooperative context');expect(b'Ring 3 application / supervisor read denied');expect(b'SkellLang compiled SIGNAL application / ring 3');expect(b'SKELLOS R7 BOOT PASS');expect(b'skellos> ')
         with socket.socket(socket.AF_UNIX) as s:
             s.settimeout(5);s.connect(path);f=s.makefile('rwb')
             assert 'QMP' in json.loads(f.readline())
@@ -35,8 +35,8 @@ with tempfile.TemporaryDirectory() as tmp:
             # Exercise the actual PS/2 input path, not just serial input.
             for key in ('h','e','l','p','ret'):
                 cmd('human-monitor-command',{'command-line':'sendkey '+key});time.sleep(.12)
-            expect(b'help status mem tasks devices clear signal halt reboot vm apps');expect(b'skellos> ')
-            for line, answer in [(b'status',b'boot self-test PASS'),(b'mem',b'boot map usable pages:'),(b'tasks',b'2 (no CPU'),(b'vm',b'64 cooperative context switches'),(b'apps',b'native user app returned 42; supervisor access rejected'),(b'xyz',b'ERR unknown command')]:
+            expect(b'help status mem tasks devices clear signal halt reboot vm apps run');expect(b'skellos> ')
+            for line, answer in [(b'status',b'boot self-test PASS'),(b'mem',b'boot map usable pages:'),(b'tasks',b'2 (no CPU'),(b'vm',b'64 cooperative context switches'),(b'apps',b'native user app returned 42; supervisor access rejected'),(b'run signal',b'SIGNAL returned 80 / native ring 3'),(b'run signal',b'SIGNAL returned 80 / native ring 3'),(b'xyz',b'ERR unknown command')]:
                 send(line+b'\r\n');expect(answer);expect(b'skellos> ')
             cmd('screendump',{'filename':str(OUT/'shell.ppm')})
             send(b'halt\r');expect(b'SYSTEM HALTED');assert p.wait(timeout=5)==33

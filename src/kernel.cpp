@@ -10,7 +10,7 @@ struct Console {
     static constexpr unsigned short color=0x0a00;
     static void serial(char c){unsigned n=100000;while(!(in(0x3fd)&0x20)&&--n){}if(n)out(0x3f8,static_cast<unsigned char>(c));}
     void cursor(){U pos=row*80+col;out(0x3d4,14);out(0x3d5,static_cast<unsigned char>(pos>>8));out(0x3d4,15);out(0x3d5,static_cast<unsigned char>(pos));}
-    void clear(){for(U i=0;i<2000;++i)screen[i]=color|' ';row=1;col=0;const char* title=" SKELLOS / R6                                    NEM VA RU // CONSOLE ";for(U i=0;i<80;++i)screen[i]=0x2000|static_cast<unsigned char>(i<sizeof(" SKELLOS / R6                                    NEM VA RU // CONSOLE ")-1?title[i]:' ');cursor();for(const char* p="\x1b[2J\x1b[H";*p;++p)serial(*p);}
+    void clear(){for(U i=0;i<2000;++i)screen[i]=color|' ';row=1;col=0;const char* title=" SKELLOS / R7                                    NEM VA RU // CONSOLE ";for(U i=0;i<80;++i)screen[i]=0x2000|static_cast<unsigned char>(i<sizeof(" SKELLOS / R7                                    NEM VA RU // CONSOLE ")-1?title[i]:' ');cursor();for(const char* p="\x1b[2J\x1b[H";*p;++p)serial(*p);}
     void put(char c){
         if(c=='\n'){serial('\r');serial('\n');col=0;++row;}
         else if(c=='\r'){serial(c);col=0;}
@@ -56,8 +56,9 @@ extern "C" void kernel_main(U magic,U info_addr){
     }
     CpuResult cpu{};if(ok)cpu=qualify_cpu();ok=ok&&cpu.paging&&cpu.interrupt&&cpu.context;
     const bool user_ok=ok&&qualify_user();ok=ok&&user_ok;
-    Console c;ShellInfo info{f.available(),2,ok,map.usable_pages,map.valid,candidates.capacity(),pool_ok,cpu.paging,cpu.interrupt,cpu.context,user_ok};if(magic==0x2badb002)reveal(c);Shell::banner(c,info);
-    if(ok){Shell::text(c,"SKELLOS R6 BOOT PASS\n");Shell shell;Shell::prompt(c);for(;;){char ch=0;if(in(0x3fd)&1)ch=static_cast<char>(in(0x3f8));else ch=keyboard();if(ch&&!shell.feed(ch,c,info))break;asm volatile("pause");}}
-    else Shell::text(c,"SKELLOS R6 BOOT FAIL\n");
+    U app_value=0;const bool app_ok=ok&&run_signal(app_value);ok=ok&&app_ok;
+    Console c;ShellInfo info{f.available(),2,ok,map.usable_pages,map.valid,candidates.capacity(),pool_ok,cpu.paging,cpu.interrupt,cpu.context,user_ok,app_ok,app_ok?run_signal:nullptr};if(magic==0x2badb002)reveal(c);Shell::banner(c,info);
+    if(ok){Shell::text(c,"SKELLOS R7 BOOT PASS\n");Shell shell;Shell::prompt(c);for(;;){char ch=0;if(in(0x3fd)&1)ch=static_cast<char>(in(0x3f8));else ch=keyboard();if(ch&&!shell.feed(ch,c,info))break;asm volatile("pause");}}
+    else Shell::text(c,"SKELLOS R7 BOOT FAIL\n");
     out(0xf4,ok?0x10:0x11);for(;;)asm volatile("hlt");
 }

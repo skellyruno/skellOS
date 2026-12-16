@@ -1,0 +1,6 @@
+xor_y
+jz 5
+add 9
+mul 6
+xor_y
+add_y

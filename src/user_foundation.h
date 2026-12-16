@@ -1,5 +1,6 @@
 #pragma once
 #include "cpu_foundation.h"
+#include "generated_app.h"
 extern "C" {
 unsigned skell_user_host=0;
 volatile unsigned skell_user_value=0,skell_user_fault=0,skell_user_cr2=0;
@@ -38,4 +39,20 @@ inline bool qualify_user(){
     asm volatile("mov %%cr3,%%eax; mov %%eax,%%cr3":::"eax","memory");
     return ran&&blocked;
 }
+// Only the checked-in, reproducibly generated application is executable.
+// Clear user state before and after each invocation; no arbitrary loader.
+inline bool run_signal(U& result){
+    static_assert(sizeof(skell_app_code)<=sizeof(user_code),"application page bound");
+    for(U i=0;i<4096;++i){user_code[i]=0;user_stack[i]=0;}
+    for(U i=0;i<sizeof(skell_app_code);++i)user_code[i]=skell_app_code[i];
+    directory[1]|=4u;alias_table[1]=reinterpret_cast<U>(user_code)|5u;alias_table[2]=reinterpret_cast<U>(user_stack)|7u;
+    asm volatile("mov %%cr3,%%eax; mov %%eax,%%cr3":::"eax","memory");
+    skell_user_value=0;skell_user_fault=0;skell_user_cr2=0;skell_enter_user();
+    result=skell_user_value;const bool ok=!skell_user_fault&&result==skell_app_expected;
+    alias_table[1]=alias_table[2]=0;directory[1]&=~4u;
+    asm volatile("mov %%cr3,%%eax; mov %%eax,%%cr3":::"eax","memory");
+    for(U i=0;i<4096;++i){user_code[i]=0;user_stack[i]=0;}
+    return ok;
+}
+
 }
