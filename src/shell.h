@@ -11,7 +11,7 @@ struct Shell {
     template<class Sink> static void prompt(Sink& o){text(o,"skellos> ");}
     template<class Sink> static void banner(Sink& o,const ShellInfo& i){
         o.clear();text(o,"\n                         S I G N A L   D E T E C T E D\n\n");
-        text(o,"                        [ S K E L L Y ]  /  SKELLOS R7\n");
+        text(o,"                        [ S K E L L Y ]  /  SKELLOS R8\n");
         text(o,"                        ------------------------------\n\n");
         text(o,i.verified?"  [OK]   Multiboot handoff, frame and scheduler self-test\n":"  [FAIL] Boot qualification failed\n");
         if(i.map_valid){text(o,"  [OK]   Boot memory map: ");number(o,i.usable_pages);text(o," usable 4KiB pages below 4GiB\n");}
@@ -19,7 +19,7 @@ struct Shell {
         if(i.pool_ok){text(o,"  [OK]   Physical candidate inventory: ");number(o,i.candidate_pages);text(o," slots / ownership tested\n");}
         if(i.paging&&i.interrupt&&i.context)text(o,"  [OK]   Paging / software interrupt / cooperative context\n");
         if(i.user_ok)text(o,"  [OK]   Ring 3 application / supervisor read denied\n");
-        if(i.app_ok)text(o,"  [OK]   SkellLang compiled SIGNAL application / ring 3\n");
+        if(i.app_ok)text(o,"  [OK]   SKX v1 SIGNAL application / ring 3\n");
         text(o,"  [INFO] Research shell / VGA + COM1 / demo scheduler\n\n");
         text(o,"  NEM VA RU  //  AWAKENING SHELL\n  Type help for commands.\n\n");
     }
@@ -28,9 +28,9 @@ struct Shell {
         U first=0;while(first<size&&line[first]==' ')++first;while(size>first&&line[size-1]==' ')--size;line[size]=0;const char* c=line+first;
         if(!*c)return true;
         if(equal(c,"help"))text(o,"help status mem tasks devices clear signal halt reboot vm apps run\n");
-        else if(equal(c,"status"))text(o,i.verified?"SKELLOS R7 / boot self-test PASS / research mode\n":"SKELLOS R7 / boot self-test FAIL\n");
+        else if(equal(c,"status"))text(o,i.verified?"SKELLOS R8 / boot self-test PASS / research mode\n":"SKELLOS R8 / boot self-test FAIL\n");
         else if(equal(c,"mem")){if(i.map_valid){text(o,"boot map usable pages: ");number(o,i.usable_pages);text(o," (not allocatable yet)\n");}else text(o,"boot map unavailable\n");if(i.pool_ok){text(o,"physical candidate slots: ");number(o,i.candidate_pages);text(o," (no physical access)\n");}text(o,"frame-pool free slots: ");number(o,i.free_frames);text(o," (test pool, not physical RAM)\n");}
-        else if(equal(c,"tasks")){text(o,"runnable demo slots: ");number(o,i.runnable);text(o," (no CPU context switching)\n");}
+        else if(equal(c,"tasks")){text(o,"runnable demo slots: ");number(o,i.runnable);text(o," (cooperative model, not preemptive)\n");}
         else if(equal(c,"vm"))text(o,i.paging&&i.interrupt&&i.context?"paging alias verified; 64 interrupts; 64 cooperative context switches\n":"CPU foundation not qualified\n");
         else if(equal(c,"apps"))text(o,i.user_ok?"native user app returned 42; supervisor access rejected\n":"user app not qualified\n");
         else if(equal(c,"run signal")){U value=0;if(i.run_app&&i.run_app(value)){text(o,"SIGNAL returned ");number(o,value);text(o," / native ring 3\n");}else text(o,"ERR application unavailable\n");}

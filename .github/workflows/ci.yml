@@ -32,14 +32,16 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: skellyruno/skellLang
-          ref: 2c037a0c3d9ea27699b00a15dff5803a94b71042
+          ref: 99542b68dcda3dafa59e5909d3cbdac94379f36a
           path: lang
           persist-credentials: false
-      - name: Rebuild application from pinned SkellLang source
+      - name: Rebuild SKX application and verify shared loader
         run: |
-          g++ -std=c++17 -O2 -Wall -Wextra -Werror lang/native/cli/app_main.cpp -o /tmp/skell-app
-          /tmp/skell-app apps/signal.flow 7 3 > /tmp/generated_app.h
-          cmp src/generated_app.h /tmp/generated_app.h
+          cmp src/skx.h lang/native/runtime/skx.h
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror lang/native/cli/skx_main.cpp -o /tmp/skell-skx
+          /tmp/skell-skx apps/signal.flow 7 3 /tmp/signal.skx
+          python -c "from pathlib import Path; b=Path('/tmp/signal.skx').read_bytes(); print('#pragma once\n// Reproducibly generated SKX v1 image.\nstatic constexpr unsigned char skell_signal_skx[]={'+','.join(map(str,b))+'};')" > /tmp/generated_skx.h
+          cmp src/generated_skx.h /tmp/generated_skx.h
       - run: bash build-kernel.sh
       - name: Install emulator for independent boot test
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86
@@ -48,9 +50,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: skellos-r7-kernel-evidence
+          name: skellos-r8-kernel-evidence
           path: |
             build/skellos.elf
             build/boot.log
             build/boot.ppm
             build/shell.ppm
+            /tmp/signal.skx
