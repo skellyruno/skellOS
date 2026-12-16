@@ -32,19 +32,14 @@ jobs:
       - run: bash build-kernel.sh
       - name: Install emulator for independent boot test
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86
-      - name: Boot and require serial evidence and debug exit
-        run: |
-          set +e
-          timeout 30s qemu-system-i386 -kernel build/skellos.elf -display none -serial file:boot.log -no-reboot -device isa-debug-exit,iobase=0xf4,iosize=0x04
-          result=$?
-          set -e
-          cat boot.log
-          test "$result" -eq 33
-          grep -F "SKELLOS R1 BOOT PASS" boot.log
+      - name: Boot and exercise keyboard, serial shell and VGA capture
+        run: python3 tests/qemu_shell.py
       - uses: actions/upload-artifact@v4
-        if: success()
+        if: always()
         with:
-          name: skellos-r1-kernel
+          name: skellos-r2-kernel-evidence
           path: |
             build/skellos.elf
-            boot.log
+            build/boot.log
+            build/boot.ppm
+            build/shell.ppm
