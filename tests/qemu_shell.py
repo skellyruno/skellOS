@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory() as tmp:
     def send(s):
         p.stdin.write(s); p.stdin.flush()
     try:
-        expect(b'Boot memory map:');expect(b'SKELLOS R3 BOOT PASS');expect(b'skellos> ')
+        expect(b'Boot memory map:');expect(b'Physical candidate inventory: 256 slots / ownership tested');expect(b'SKELLOS R4 BOOT PASS');expect(b'skellos> ')
         with socket.socket(socket.AF_UNIX) as s:
             s.settimeout(5);s.connect(path);f=s.makefile('rwb')
             assert 'QMP' in json.loads(f.readline())
