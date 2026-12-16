@@ -7,5 +7,6 @@ SECTIONS {
   . = ALIGN(4096);
   .data : { *(.data*) } :data
   .bss : { *(.bss*) *(COMMON) } :data
+  ASSERT(. < 4M, "kernel exceeds identity map")
   /DISCARD/ : { *(.comment) *(.eh_frame*) *(.note*) }
 }
