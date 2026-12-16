@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory() as tmp:
     def send(s):
         p.stdin.write(s); p.stdin.flush()
     try:
-        expect(b'SKELLOS R2 BOOT PASS');expect(b'skellos> ')
+        expect(b'Boot memory map:');expect(b'SKELLOS R3 BOOT PASS');expect(b'skellos> ')
         with socket.socket(socket.AF_UNIX) as s:
             s.settimeout(5);s.connect(path);f=s.makefile('rwb')
             assert 'QMP' in json.loads(f.readline())
@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as tmp:
             for key in ('h','e','l','p','ret'):
                 cmd('human-monitor-command',{'command-line':'sendkey '+key});time.sleep(.12)
             expect(b'help status mem tasks devices clear signal halt reboot');expect(b'skellos> ')
-            for line, answer in [(b'status',b'boot self-test PASS'),(b'mem',b'14 (test pool'),(b'tasks',b'2 (no CPU'),(b'xyz',b'ERR unknown command')]:
+            for line, answer in [(b'status',b'boot self-test PASS'),(b'mem',b'boot map usable pages:'),(b'tasks',b'2 (no CPU'),(b'xyz',b'ERR unknown command')]:
                 send(line+b'\r\n');expect(answer);expect(b'skellos> ')
             cmd('screendump',{'filename':str(OUT/'shell.ppm')})
             send(b'halt\r');expect(b'SYSTEM HALTED');assert p.wait(timeout=5)==33

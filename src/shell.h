@@ -2,7 +2,7 @@
 #include "core.h"
 namespace skell::os {
 // Bounded shell, independent of hardware. Commands are a fixed allowlist.
-struct ShellInfo {U free_frames; U runnable; bool verified;};
+struct ShellInfo {U free_frames; U runnable; bool verified; U usable_pages=0; bool map_valid=false;};
 struct Shell {
     char line[64]{};U size=0;bool overflow=false,after_cr=false;
     static bool equal(const char* a,const char* b)noexcept{while(*a&&*a==*b){++a;++b;}return *a==*b;}
@@ -11,12 +11,12 @@ struct Shell {
     template<class Sink> static void prompt(Sink& o){text(o,"skellos> ");}
     template<class Sink> static void banner(Sink& o,const ShellInfo& i){
         o.clear();text(o,"\n                         S I G N A L   D E T E C T E D\n\n");
-        text(o,"                        [ S K E L L Y ]  /  SKELLOS R2\n");
-        text(o,"                 Identity reveal / visual decryption motif\n\n");
+        text(o,"                        [ S K E L L Y ]  /  SKELLOS R3\n");
+        text(o,"                        ------------------------------\n\n");
         text(o,i.verified?"  [OK]   Multiboot handoff, frame and scheduler self-test\n":"  [FAIL] Boot qualification failed\n");
-        text(o,"  [INFO] Research frame pool: ");number(o,i.free_frames);text(o," slots available\n");
-        text(o,"  [INFO] Cooperative task model: ");number(o,i.runnable);text(o," runnable slots\n");
-        text(o,"  [INFO] VGA text + serial console / no filesystem or user mode\n\n");
+        if(i.map_valid){text(o,"  [OK]   Boot memory map: ");number(o,i.usable_pages);text(o," usable 4KiB pages below 4GiB\n");}
+        else text(o,"  [WARN] Boot memory map unavailable or invalid\n");
+        text(o,"  [INFO] Research shell / VGA + COM1 / demo scheduler\n\n");
         text(o,"  NEM VA RU  //  AWAKENING SHELL\n  Type help for commands.\n\n");
     }
     template<class Sink> bool execute(Sink& o,const ShellInfo& i){
@@ -24,8 +24,8 @@ struct Shell {
         U first=0;while(first<size&&line[first]==' ')++first;while(size>first&&line[size-1]==' ')--size;line[size]=0;const char* c=line+first;
         if(!*c)return true;
         if(equal(c,"help"))text(o,"help status mem tasks devices clear signal halt reboot\n");
-        else if(equal(c,"status"))text(o,i.verified?"SKELLOS R2 / boot self-test PASS / research mode\n":"SKELLOS R2 / boot self-test FAIL\n");
-        else if(equal(c,"mem")){text(o,"frame-pool free slots: ");number(o,i.free_frames);text(o," (test pool, not physical RAM)\n");}
+        else if(equal(c,"status"))text(o,i.verified?"SKELLOS R3 / boot self-test PASS / research mode\n":"SKELLOS R3 / boot self-test FAIL\n");
+        else if(equal(c,"mem")){if(i.map_valid){text(o,"boot map usable pages: ");number(o,i.usable_pages);text(o," (not allocatable yet)\n");}else text(o,"boot map unavailable\n");text(o,"frame-pool free slots: ");number(o,i.free_frames);text(o," (test pool, not physical RAM)\n");}
         else if(equal(c,"tasks")){text(o,"runnable demo slots: ");number(o,i.runnable);text(o," (no CPU context switching)\n");}
         else if(equal(c,"devices"))text(o,"console: VGA text, COM1, polled PS/2 (no device enumeration)\n");
         else if(equal(c,"clear"))o.clear();

@@ -15,7 +15,8 @@ _start:
     cli
     mov $stack_top,%esp
     and $-16,%esp
-    sub $12,%esp
+    sub $8,%esp
+    push %ebx
     push %eax
     call kernel_main
 1:  hlt
